@@ -280,32 +280,45 @@ async function addCard() {
   const targetPrice  = parseFloat(document.getElementById('f-target').value) || null;
   const notes        = document.getElementById('f-notes').value.trim();
 
-  if (!name)                { toast('Please enter a card name.', 'error'); return; }
+  if (!name)                 { toast('Please enter a card name.', 'error'); return; }
   if (!price || price <= 0) { toast('Please enter a valid purchase price.', 'error'); return; }
 
   const displayName = variant ? `${name} (${variant})` : name;
-  const id          = Date.now().toString();
+  
+  // Create a clean unique string reference key text
+  const id = "card_" + Date.now().toString();
 
-  const { data, error } = await _sb.from('cards').insert([{
-    id,
-    user_id:        _currentUserId,
-    name:           displayName,
-    set_name:       set || null,
-    type:           type || null,
-    grade,
-    quantity,
-    purchase_price: price,
-    purchase_date:  purchaseDate || null,
-    target_price:   targetPrice,
-    notes:          notes || null,
-    current_value:  null,
-    last_updated:   null,
-    url:            null,
-    price_history:  [],
-    sold:           false,
-  }]).select().single();
+  // Construct the payload matching the schema data types cleanly
+  const newCardPayload = {
+    id: String(id),
+    user_id: String(_currentUserId), // Explicitly keep as safe string matching UUID layout
+    name: displayName,
+    set_name: set || null,
+    type: type || null,
+    grade: String(grade),
+    quantity: Number(quantity),
+    purchase_price: Number(price),
+    purchase_date: purchaseDate || null,
+    target_price: targetPrice ? Number(targetPrice) : null,
+    notes: notes || null,
+    current_value: null,
+    last_updated: null,
+    url: null,
+    price_history: [], // Handled dynamically by the Supabase client JSON wrapper
+    sold: false
+  };
 
-  if (error) { toast('Failed to save card: ' + error.message, 'error'); return; }
+  const { data, error } = await _sb
+    .from('cards')
+    .insert([newCardPayload])
+    .select()
+    .single();
+
+  if (error) { 
+    console.error("Full Insertion Error Details:", error);
+    toast('Failed to save card: ' + error.message, 'error'); 
+    return; 
+  }
 
   cards.push(dbToClient(data));
   render();
