@@ -285,9 +285,9 @@ async function addCard() {
 
   const displayName = variant ? `${name} (${variant})` : name;
   
-  // Create a clean unique string reference key text
-  const id = "card_" + Date.now().toString();
-
+  // Generate a flawless, standard compliance UUID string
+const id = self.crypto.randomUUID();
+   
   // Construct the payload matching the schema data types cleanly
   const newCardPayload = {
     id: String(id),
